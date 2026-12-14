@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DELE B2 Lab - Produzione Scritta</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons per icone pulite e didattiche -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        teal: {
+                            850: '#134e4a',
+                            950: '#042f2e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Stili di base per garantire fluidità e assenza di scroll orizzontale */
+        body {
+            background-color: #f8fafc;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+        /* Animazione morbida per modali e pannelli */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Scrollbar sobria */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-teal-100 selection:text-teal-900">
+
+    <!-- BANNER NOTIFICHE / MESSAGGI (Sostituisce alert/confirm) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- HEADER / BARRA SUPERIORE -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Brand / Titolo -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-teal-800 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i class="ph-bold ph-pen-nib text-xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-slate-900 text-base sm:text-lg tracking-tight leading-none">DELE B2 Lab</h1>
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
+                            4° Liceo Linguistico
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5 hidden sm:block">Laboratorio di Produzione Scritta • Spagnolo B1-B2</p>
+                </div>
+            </div>
+
+            <!-- Selettore Vista & Stato Connessione -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <div id="db-status" class="hidden md:flex items-center gap-1.5 text-xs text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg" title="Stato salvataggio cloud">
+                    <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="db-status-text">Connessione...</span>
+                </div>
+
+                <nav class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200" aria-label="Selettore area">
+                    <button id="btn-view-student" onclick="switchView('student')" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-teal-800 shadow-sm flex items-center gap-1.5">
+                        <i class="ph-bold ph-student"></i>
+                        <span>Area Studente</span>
+                    </button>
+                    <button id="btn-view-teacher" onclick="requestTeacherView()" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5">
+                        <i class="ph-bold ph-chalkboard-teacher"></i>
+                        <span>Area Docente</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENUTO PRINCIPALE -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ===================================================================== -->
+        <!-- VISTA 1: AREA STUDENTE                                                -->
+        <!-- ===================================================================== -->
+        <section id="view-student" class="space-y-6 fade-in">
+            
+            <!-- Barra Identificazione Studente & Controlli Rapidi -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+                    <div>
+                        <label for="student-firstname" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Nome Studente *</label>
+                        <input type="text" id="student-firstname" placeholder="Es. Giulia" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-transparent bg-slate-50 focus:bg-white transition-colors">
+                    </div>
+                    <div>
+                        <label for="student-lastname" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Cognome Studente *</label>
+                        <input type="text" id="student-lastname" placeholder="Es. Bianchi" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-transparent bg-slate-50 focus:bg-white transition-colors">
+                    </div>
+                </div>
+                <div class="flex items-center justify-between md:justify-end gap-3 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+                    <div class="text-left md:text-right">
+                        <span class="block text-xs text-slate-500">Prova simulata</span>
+                        <span class="text-xs font-semibold text-teal-800">Modello DELE B2 (Tarea 1/2)</span>
+                    </div>
+                    <button onclick="openNewTaskModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 border border-slate-200 shrink-0">
+                        <i class="ph-bold ph-arrows-clockwise text-teal-700"></i>
+                        <span>Cambia consegna</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- CONTENITORE LAVORO (Nascondibile dopo la consegna se si visualizzano i risultati, con possibilità di tornare) -->
+            <div id="student-workspace" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- COLONNA SINISTRA: CONSEGNA E SUPPORTO DIDATTICO (5 colonne su desktop) -->
+                <div class="lg:col-span-5 space-y-5">
+                    
+                    <!-- Card Consegna DELE B2 -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="bg-teal-900 text-white px-5 py-4 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i class="ph-fill ph-file-text text-amber-400 text-lg"></i>
+                                <span class="font-semibold text-sm tracking-wide uppercase">Consegna d'Esame</span>
+                            </div>
+                            <span id="task-difficulty-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-800 text-teal-100 border border-teal-700">
+                                B2 Standard
+                            </span>
+                        </div>
+
+                        <div id="task-loading-overlay" class="hidden p-8 text-center space-y-3">
+                            <div class="inline-block w-8 h-8 border-4 border-teal-700 border-t-transparent rounded-full animate-spin"></div>
+                            <p class="text-sm font-medium text-slate-700">Generazione nuova traccia DELE B2 in corso...</p>
+                            <p class="text-xs text-slate-500">Adattamento registro, ambito e lessico di supporto.</p>
+                        </div>
+
+                        <div id="task-content-body" class="p-5 space-y-4">
+                            <!-- Metadati in griglia compatta -->
+                            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                                    <span class="text-slate-400 block font-medium">Tipologia</span>
+                                    <span id="task-type" class="font-semibold text-slate-800 mt-0.5 block">Email di reclamo</span>
+                                </div>
+                                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                                    <span class="text-slate-400 block font-medium">Registro</span>
+                                    <span id="task-register" class="font-semibold text-slate-800 mt-0.5 block">Formale (Usted)</span>
+                                </div>
+                                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                                    <span class="text-slate-400 block font-medium">Ambito</span>
+                                    <span id="task-domain" class="font-semibold text-slate-800 mt-0.5 block">Vita quotidiana / Servizi</span>
+                                </div>
+                                <div class="bg-amber-50/70 p-2.5 rounded-xl border border-amber-200/80">
+                                    <span class="text-amber-700/80 block font-medium">Estensione</span>
+                                    <span id="task-wordrange" class="font-bold text-amber-900 mt-0.5 block">180 - 250 parole</span>
+                                </div>
+                            </div>
+
+                            <!-- Destinatario & Scopo -->
+                            <div class="space-y-2 text-xs bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/60">
+                                <div>
+                                    <span class="font-bold text-slate-700">Destinatario: </span>
+                                    <span id="task-recipient" class="text-slate-600">Direttore dell'ostello juvenil "El Sol" di Madrid</span>
+                                </div>
+                                <div>
+                                    <span class="font-bold text-slate-700">Scopo comunicativo: </span>
+                                    <span id="task-purpose" class="text-slate-600">Esporre i disservizi riscontrati durante un soggiorno studio e richiedere un rimborso parziale.</span>
+                                </div>
+                            </div>
+
+                            <!-- Traccia in Spagnolo -->
+                            <div class="pt-1">
+                                <h3 id="task-title" class="font-bold text-slate-900 text-base mb-2">Reclamación por un alojamiento estudiantil</h3>
+                                <div id="task-prompt" class="text-sm text-slate-700 leading-relaxed space-y-2 bg-white p-3.5 rounded-xl border-l-4 border-teal-700 shadow-xs">
+                                    <p>El mes pasado usted y su clase realizaron un intercambio escolar en Madrid y se alojaron en el albergue juvenil "El Sol". Sin embargo, las condiciones del alojamiento no correspondían a lo prometido en su página web.</p>
+                                    <p class="font-medium text-slate-800 mt-2">Escriba un correo electrónico al director del albergue en el que deberá:</p>
+                                    <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                                        <li>presentarse y explicar el motivo de su estancia;</li>
+                                        <li>detallar al menos tres problemas concretos que tuvieron (limpieza, ruido, instalaciones);</li>
+                                        <li>expresar su decepción por el trato recibido en recepción;</li>
+                                        <li>solicitar una compensación económica o solución adecuada.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pannello Differenziazione: Aiuto alla scrittura (Attivabile on-demand) -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <button type="button" onclick="toggleScaffolding()" class="w-full px-5 py-3.5 flex items-center justify-between text-left bg-amber-50/60 hover:bg-amber-50 transition-colors">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                                    <i class="ph-bold ph-lifebuoy text-lg"></i>
+                                </div>
+                                <div>
+                                    <span class="font-bold text-slate-800 text-sm block">Aiuto alla scrittura (Supporto B1-B2)</span>
+                                    <span class="text-xs text-slate-500">Lessico utile, connettori e schema del testo</span>
+                                </div>
+                            </div>
+                            <i id="scaffolding-chevron" class="ph-bold ph-caret-down text-slate-500 transition-transform duration-200"></i>
+                        </button>
+
+                        <div id="scaffolding-panel" class="hidden p-5 border-t border-slate-200 space-y-4 text-xs bg-white">
+                            <!-- Struttura consigliata -->
+                            <div>
+                                <h4 class="font-bold text-teal-900 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                                    <i class="ph-bold ph-list-numbers"></i> Struttura consigliata
+                                </h4>
+                                <ul id="scaffold-structure" class="space-y-1 text-slate-700 list-disc pl-4">
+                                    <li><strong>Saluto formale:</strong> Estimado/a Sr./Sra. Director/a:</li>
+                                    <li><strong>Paragrafo 1 (Motivo):</strong> Me dirijo a usted con el fin de expresar mi malestar por...</li>
+                                    <li><strong>Paragrafo 2-3 (Sviluppo dei fatti):</strong> En primer lugar... Además... Por si fuera poco...</li>
+                                    <li><strong>Paragrafo 4 (Richiesta e chiusura):</strong> Por todo lo expuesto, solicito... Atentamente,</li>
+                                </ul>
+                            </div>
+
+                            <!-- Lessico chiave -->
+                            <div>
+                                <h4 class="font-bold text-teal-900 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                                    <i class="ph-bold ph-translate"></i> Lessico ed espressioni utili
+                                </h4>
+                                <div id="scaffold-vocab" class="flex flex-wrap gap-1.5">
+                                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-medium border border-slate-200">el incumplimiento</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-medium border border-slate-200">decepcionante</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-medium border border-slate-200">las instalaciones</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-medium border border-slate-200">exigir un reembolso</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-medium border border-slate-200">dejar mucho que desear</span>
+                                </div>
+                            </div>
+
+                            <!-- Connettori B2 -->
+                            <div>
+                                <h4 class="font-bold text-teal-900 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                                    <i class="ph-bold ph-link"></i> Connettori consigliati (Livello B2)
+                                </h4>
+                                <div id="scaffold-connectors" class="flex flex-wrap gap-1.5">
+                                    <span class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-900 font-medium border border-teal-200">Sin embargo</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-900 font-medium border border-teal-200">A pesar de que (+ ind./subj.)</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-900 font-medium border border-teal-200">Por consiguiente</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-900 font-medium border border-teal-200">En cuanto a</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- COLONNA DESTRA: EDITOR, TIMER E CONTEGGIO PAROLE (7 colonne su desktop) -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+                        
+                        <!-- Toolbar Superiore Editor: Timer & Caratteri Speciali Spagnoli -->
+                        <div class="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                            
+                            <!-- Timer 40:00 -->
+                            <div class="flex items-center gap-2.5">
+                                <div id="timer-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-300 font-mono text-sm font-bold text-slate-800 shadow-2xs">
+                                    <i class="ph-bold ph-timer text-teal-700 text-base"></i>
+                                    <span id="timer-display">40:00</span>
+                                </div>
+                                <button id="btn-timer-toggle" onclick="toggleTimer()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-50 text-teal-800 hover:bg-teal-100 border border-teal-200 transition-colors flex items-center gap-1">
+                                    <i id="timer-icon" class="ph-bold ph-play"></i>
+                                    <span id="timer-btn-text">Avvia</span>
+                                </button>
+                                <button onclick="resetTimer()" title="Reimposta 40 minuti" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors">
+                                    <i class="ph-bold ph-arrow-counter-clockwise"></i>
+                                </button>
+                            </div>
+
+                            <!-- Tastierino caratteri speciali spagnoli -->
+                            <div class="flex items-center gap-1 flex-wrap" aria-label="Caratteri speciali spagnoli">
+                                <span class="text-[11px] font-medium text-slate-400 mr-1 hidden sm:inline">Inserisci:</span>
+                                <button type="button" onclick="insertChar('á')" class="w-7 h-7 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-teal-800 transition-colors">á</button>
+                                <button type="button" onclick="insertChar('é')" class="w-7 h-7 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-teal-800 transition-colors">é</button>
+                                <button type="button" onclick="insertChar('í')" class="w-7 h-7 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-teal-800 transition-colors">í</button>
+                                <button type="button" onclick="insertChar('ó')" class="w-7 h-7 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-teal-800 transition-colors">ó</button>
+                                <button type="button" onclick="insertChar('ú')" class="w-7 h-7 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-teal-800 transition-colors">ú</button>
+                                <button type="button" onclick="insertChar('ñ')" class="w-7 h-7 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-teal-800 transition-colors">ñ</button>
+                                <button type="button" onclick="insertChar('ü')" class="w-7 h-7 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-teal-800 transition-colors">ü</button>
+                                <button type="button" onclick="insertChar('¿')" class="w-7 h-7 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-teal-800 transition-colors">¿</button>
+                                <button type="button" onclick="insertChar('¡')" class="w-7 h-7 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-teal-800 transition-colors">¡</button>
+                            </div>
+                        </div>
+
+                        <!-- Area di scrittura -->
+                        <div class="relative">
+                            <textarea id="student-editor" rows="16" placeholder="Escribe aquí tu texto en español... (Il timer si avvierà automaticamente quando inizi a scrivere)" class="w-full p-5 sm:p-6 text-slate-800 text-base leading-relaxed focus:outline-none resize-y min-h-[360px] placeholder:text-slate-400"></textarea>
+                        </div>
+
+                        <!-- Footer Editor: Contatore Parole & Bottone Consegna -->
+                        <div class="px-5 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            
+                            <!-- Indicatore Parole -->
+                            <div class="flex-1 max-w-xs space-y-1.5">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-semibold text-slate-700">Conteggio parole:</span>
+                                    <span id="word-count-label" class="font-mono font-bold text-slate-600">0 / 180-250</span>
+                                </div>
+                                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                                    <div id="word-progress-bar" class="h-full bg-slate-400 transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                                <p id="word-status-hint" class="text-[11px] text-slate-500">Obiettivo DELE B2: tra 180 e 250 parole.</p>
+                            </div>
+
+                            <!-- Azione Consegna -->
+                            <div class="flex items-center gap-3 self-end sm:self-center">
+                                <button id="btn-submit-essay" onclick="confirmAndSubmitEssay(false)" class="px-5 py-3 rounded-xl bg-teal-800 hover:bg-teal-900 text-white font-semibold text-sm shadow-sm hover:shadow transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                                    <i class="ph-bold ph-paper-plane-tilt text-base"></i>
+                                    <span>Consegna elaborato</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STATO CARICAMENTO VALUTAZIONE AI -->
+            <div id="evaluation-loading" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center shadow-sm space-y-4 max-w-2xl mx-auto">
+                <div class="w-14 h-14 rounded-2xl bg-teal-50 text-teal-800 flex items-center justify-center mx-auto">
+                    <i class="ph-bold ph-sparkle text-3xl animate-spin"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Analisi e valutazione dell'elaborato in corso...</h3>
+                <p class="text-sm text-slate-600 max-w-md mx-auto">
+                    Il sistema sta esaminando il tuo testo secondo i criteri della griglia DELE B2 (adeguatezza, coesione, grammatica e lessico) e preparando consigli mirati.
+                </p>
+                <div class="w-48 h-1.5 bg-slate-100 rounded-full mx-auto overflow-hidden">
+                    <div class="h-full bg-teal-700 w-2/3 animate-pulse rounded-full"></div>
+                </div>
+            </div>
+
+            <!-- VISTA RISULTATI POST-CONSEGNA (Studente) -->
+            <div id="student-results-view" class="hidden space-y-6 fade-in">
+                <!-- Banner Top Risultato -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 mb-2">
+                            <i class="ph-fill ph-check-circle"></i> Elaborato valutato e salvato
+                        </span>
+                        <h2 class="text-xl font-bold text-slate-900">Report di Valutazione DELE B2</h2>
+                        <p id="result-meta-subtitle" class="text-xs text-slate-500 mt-0.5">Studente • Tipologia • Parole scritte</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="startNewPracticeAfterResult()" class="px-4 py-2.5 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 shadow-xs">
+                            <i class="ph-bold ph-plus-circle"></i>
+                            <span>Nuova esercitazione</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Contenitore Dinamico Report (Riutilizzato anche nel modale dettaglio docente) -->
+                <div id="student-report-container"></div>
+            </div>
+
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VISTA 2: AREA DOCENTE                                                 -->
+        <!-- ===================================================================== -->
+        <section id="view-teacher" class="hidden space-y-8 fade-in">
+            
+            <!-- Header Area Docente -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-xl font-bold text-slate-900">Dashboard Docente</h2>
+                        <span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">Spagnolo 4° Anno</span>
+                    </div>
+                    <p class="text-sm text-slate-500 mt-1">Configura la griglia di valutazione, monitora gli elaborati della classe e genera l'analisi didattica.</p>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <button onclick="openPinSettingsModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5 border border-slate-200">
+                        <i class="ph-bold ph-lock-key"></i>
+                        <span>Cambia PIN</span>
+                    </button>
+                    <button onclick="switchView('student')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition-colors flex items-center gap-1.5">
+                        <i class="ph-bold ph-sign-out"></i>
+                        <span>Esci da Docente</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- SEZIONE A: CONFIGURAZIONE GRIGLIA DI VALUTAZIONE -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <i class="ph-bold ph-sliders-horizontal text-teal-800 text-lg"></i>
+                        <h3 class="font-bold text-slate-800 text-base">Griglia di Valutazione DELE B2 (Pesi in decimi)</h3>
+                    </div>
+                    <span id="rubric-sum-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                        Totale: 10.0 / 10
+                    </span>
+                </div>
+                <div class="p-6 space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <label for="weight-adequacy" class="block text-xs font-bold text-slate-700 mb-1">1. Adeguatezza al compito</label>
+                            <p class="text-[11px] text-slate-500 mb-2">Rispetto consegna, punti richiesti, registro ed estensione.</p>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="weight-adequacy" step="0.5" min="0.5" max="7" value="2.5" oninput="updateRubricSum()" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-mono font-bold text-slate-800 bg-white">
+                                <span class="text-xs font-medium text-slate-500">punti</span>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <label for="weight-cohesion" class="block text-xs font-bold text-slate-700 mb-1">2. Coesione e coerenza</label>
+                            <p class="text-[11px] text-slate-500 mb-2">Organizzazione paragrafi, connettori logici, progressione.</p>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="weight-cohesion" step="0.5" min="0.5" max="7" value="2.5" oninput="updateRubricSum()" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-mono font-bold text-slate-800 bg-white">
+                                <span class="text-xs font-medium text-slate-500">punti</span>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <label for="weight-grammar" class="block text-xs font-bold text-slate-700 mb-1">3. Correttezza linguistica</label>
+                            <p class="text-[11px] text-slate-500 mb-2">Morfosintassi, tempi/modi (subjuntivo), ortografia.</p>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="weight-grammar" step="0.5" min="0.5" max="7" value="2.5" oninput="updateRubricSum()" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-mono font-bold text-slate-800 bg-white">
+                                <span class="text-xs font-medium text-slate-500">punti</span>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <label for="weight-lexical" class="block text-xs font-bold text-slate-700 mb-1">4. Ricchezza lessicale</label>
+                            <p class="text-[11px] text-slate-500 mb-2">Varietà vocabolario B2, collocazioni, assenza calchi italiani.</p>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="weight-lexical" step="0.5" min="0.5" max="7" value="2.5" oninput="updateRubricSum()" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-mono font-bold text-slate-800 bg-white">
+                                <span class="text-xs font-medium text-slate-500">punti</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="rubric-notes" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                            Indicazioni aggiuntive della griglia / Focus didattico (opzionale)
+                        </label>
+                        <textarea id="rubric-notes" rows="2" placeholder="Es. Prestare particolare attenzione all'uso del congiuntivo nelle subordinate finali e concessive, e penalizzare i falsi amici italiani più comuni..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700 bg-slate-50 focus:bg-white"></textarea>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button onclick="saveRubricSettings()" class="px-5 py-2.5 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 shadow-xs">
+                            <i class="ph-bold ph-floppy-disk"></i>
+                            <span>Salva Griglia di Valutazione</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEZIONE B: ANALISI AGGREGATA DELLA CLASSE (AI) -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 bg-teal-950 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <i class="ph-fill ph-chart-polar text-amber-400 text-xl"></i>
+                        <div>
+                            <h3 class="font-bold text-base">Analisi Aggregata della Classe & Programmazione Didattica</h3>
+                            <p class="text-xs text-teal-200">Sintesi AI degli errori ricorrenti su tutti gli elaborati consegnati</p>
+                        </div>
+                    </div>
+                    <button id="btn-generate-class-report" onclick="generateClassAggregatedAnalysis()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition-colors flex items-center gap-2 shrink-0 shadow-sm">
+                        <i class="ph-bold ph-sparkle"></i>
+                        <span>Genera Analisi Classe</span>
+                    </button>
+                </div>
+
+                <div id="class-analysis-body" class="p-6">
+                    <div id="class-analysis-empty" class="text-center py-6 space-y-2">
+                        <p class="text-sm text-slate-600">Clicca su <strong>"Genera Analisi Classe"</strong> per elaborare una diagnosi didattica complessiva basata sugli elaborati salvati in archivio.</p>
+                        <p class="text-xs text-slate-400">Otterrai una panoramica degli errori più frequenti per categoria/tipologia di testo e proposte di attività di recupero.</p>
+                    </div>
+
+                    <div id="class-analysis-loading" class="hidden py-8 text-center space-y-3">
+                        <div class="inline-block w-8 h-8 border-4 border-teal-700 border-t-transparent rounded-full animate-spin"></div>
+                        <p class="text-sm font-medium text-slate-700">Analisi statistica e linguistica della classe in corso...</p>
+                    </div>
+
+                    <div id="class-analysis-result" class="hidden space-y-6"></div>
+                </div>
+            </div>
+
+            <!-- SEZIONE C: TABELLA RIASSUNTIVA ELABORATI STUDENTI -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <i class="ph-bold ph-table text-teal-800 text-lg"></i>
+                        <h3 class="font-bold text-slate-800 text-base">Elaborati Consegnati dalla Classe</h3>
+                        <span id="submissions-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700">0</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="filter-student-input" oninput="renderTeacherTable()" placeholder="Cerca studente o tipologia..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-teal-700 bg-white w-full sm:w-64">
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 bg-slate-50/50 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                <th class="py-3.5 px-5">Studente</th>
+                                <th class="py-3.5 px-4">Tipologia & Traccia</th>
+                                <th class="py-3.5 px-4">Data</th>
+                                <th class="py-3.5 px-4 text-center">Voto (/10)</th>
+                                <th class="py-3.5 px-4">Feedback Sintetico</th>
+                                <th class="py-3.5 px-5 text-right">Azioni</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teacher-submissions-tbody" class="divide-y divide-slate-200 text-sm">
+                            <tr>
+                                <td colspan="6" class="py-8 text-center text-slate-500 text-sm">
+                                    Caricamento elaborati dal cloud in corso...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 1: CAMBIA CONSEGNA DELE B2 (FILTRI)                             -->
+    <!-- ===================================================================== -->
+    <div id="modal-new-task" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                    <i class="ph-bold ph-sparkle text-teal-700"></i> Genera nuova consegna DELE B2
+                </h3>
+                <button onclick="closeModal('modal-new-task')" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-xs text-slate-600">Seleziona i parametri desiderati oppure lascia "Casuale" per simulare l'estrazione reale dell'esame.</p>
+                
+                <div>
+                    <label for="gen-type" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Tipologia testuale</label>
+                    <select id="gen-type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-teal-700 focus:outline-none">
+                        <option value="casuale">Casuale (Qualsiasi tipologia DELE B2)</option>
+                        <option value="Lettera formale">Lettera formale (Carta formal)</option>
+                        <option value="Lettera o email informale">Lettera o email informale (Carta/correo informal)</option>
+                        <option value="Articolo di opinione">Articolo di opinione per blog/rivista (Artículo de opinión)</option>
+                        <option value="Email di reclamo">Email di reclamo (Correo de reclamación)</option>
+                        <option value="Relazione o proposta">Relazione / Proposta (Informe / Propuesta)</option>
+                        <option value="Testo narrativo o recensione">Testo narrativo / Recensione culturale (Relato / Reseña)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="gen-domain" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Ambito tematico</label>
+                    <select id="gen-domain" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-teal-700 focus:outline-none">
+                        <option value="casuale">Casuale</option>
+                        <option value="Vita quotidiana e consumi">Vita quotidiana, viaggi e consumi</option>
+                        <option value="Studio e formazione">Studio, università e scambi linguistici</option>
+                        <option value="Mondo del lavoro">Mondo del lavoro e volontariato</option>
+                        <option value="Società e ambiente">Società, tecnologia e ambiente</option>
+                        <option value="Cultura ispanica">Cultura ispanica, cinema, letteratura e tradizioni</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="gen-difficulty" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Livello di difficoltà</label>
+                    <select id="gen-difficulty" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-teal-700 focus:outline-none">
+                        <option value="B1+ (Ponte verso B2)">B1+ (Consolidamento / Ponte verso B2)</option>
+                        <option value="B2 Standard" selected>B2 Standard (Esame ufficiale)</option>
+                        <option value="B2 Avanzato">B2 Avanzato (Argomentazione complessa)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2.5">
+                <button onclick="closeModal('modal-new-task')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200 transition-colors">Annulla</button>
+                <button onclick="generateNewTaskWithAI()" class="px-5 py-2 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-xs">
+                    <i class="ph-bold ph-magic-wand"></i> Genera traccia
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 2: CONFERMA CONSEGNA ANTICIPATA (Sostituisce window.confirm)    -->
+    <!-- ===================================================================== -->
+    <div id="modal-confirm-submit" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden fade-in">
+            <div class="p-6 space-y-3">
+                <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                    <i class="ph-bold ph-warning-circle text-2xl"></i>
+                </div>
+                <h3 class="font-bold text-slate-900 text-lg">Confermi la consegna dell'elaborato?</h3>
+                <p id="confirm-submit-msg" class="text-sm text-slate-600 leading-relaxed">
+                    Una volta inviato, il testo verrà valutato e salvato per il docente. Non potrai più modificarlo.
+                </p>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2.5">
+                <button onclick="closeModal('modal-confirm-submit')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200 transition-colors">Torna a scrivere</button>
+                <button onclick="executeEssaySubmission()" class="px-5 py-2 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-semibold transition-colors">Conferma e invia</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 3: ACCESSO AREA DOCENTE (PIN)                                  -->
+    <!-- ===================================================================== -->
+    <div id="modal-teacher-pin" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                    <i class="ph-bold ph-lock text-teal-800"></i> Accesso Riservato Docente
+                </h3>
+                <button onclick="closeModal('modal-teacher-pin')" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-xs text-slate-600">Inserisci il PIN docente per accedere alla dashboard di classe e alla griglia di valutazione (PIN predefinito: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono font-bold">1234</code>).</p>
+                <div>
+                    <input type="password" id="teacher-pin-input" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter') verifyTeacherPin()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-center font-mono text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-teal-700">
+                    <p id="pin-error-msg" class="hidden text-xs text-rose-600 font-medium mt-1.5 text-center">PIN non corretto. Riprova.</p>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button onclick="closeModal('modal-teacher-pin')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200">Annulla</button>
+                <button onclick="verifyTeacherPin()" class="px-5 py-2 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-semibold">Accedi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 4: CAMBIA PIN DOCENTE                                          -->
+    <!-- ===================================================================== -->
+    <div id="modal-change-pin" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 text-base">Modifica PIN Docente</h3>
+                <button onclick="closeModal('modal-change-pin')" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-3">
+                <label class="block text-xs font-bold text-slate-700">Nuovo PIN (4-8 caratteri)</label>
+                <input type="text" id="new-pin-input" maxlength="8" placeholder="Es. 5678" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-center font-mono text-base focus:outline-none focus:ring-2 focus:ring-teal-700">
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button onclick="closeModal('modal-change-pin')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200">Annulla</button>
+                <button onclick="saveNewTeacherPin()" class="px-5 py-2 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-semibold">Salva PIN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 5: DETTAGLIO ELABORATO STUDENTE (PER DOCENTE)                  -->
+    <!-- ===================================================================== -->
+    <div id="modal-submission-detail" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-slate-50 rounded-2xl border border-slate-200 shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 id="detail-modal-title" class="font-bold text-slate-900 text-lg">Dettaglio Elaborato Studente</h3>
+                    <p id="detail-modal-subtitle" class="text-xs text-slate-500">Metadati consegna</p>
+                </div>
+                <button onclick="closeModal('modal-submission-detail')" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+            <div id="detail-modal-body" class="p-6 overflow-y-auto space-y-6">
+                <!-- Popolato dinamicamente -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LOGICA APPLICATIVA: FIREBASE + GEMINI API + GESTIONE STATO            -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, addDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // -------------------------------------------------------------------------
+        // 1. INIZIALIZZAZIONE FIREBASE & AUTH (Strict Rules Compliance)
+        // -------------------------------------------------------------------------
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'dele-b2-lab-default';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        
+        let app = null;
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+
+        // Stato globale dell'applicazione
+        window.appState = {
+            currentTask: {
+                title: "Reclamación por un alojamiento estudiantil",
+                type: "Email di reclamo",
+                register: "Formale (Usted)",
+                domain: "Vita quotidiana / Servizi",
+                difficulty: "B2 Standard",
+                wordRange: "180 - 250 parole",
+                recipient: "Direttore dell'ostello juvenil 'El Sol' di Madrid",
+                purpose: "Esporre i disservizi riscontrati durante un soggiorno studio e richiedere un rimborso parziale.",
+                promptHtml: `<p>El mes pasado usted y su clase realizaron un intercambio escolar en Madrid y se alojaron en el albergue juvenil "El Sol". Sin embargo, las condiciones del alojamiento no correspondían a lo prometido en su página web.</p>
+                <p class="font-medium text-slate-800 mt-2">Escriba un correo electrónico al director del albergue en el que deberá:</p>
+                <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                    <li>presentarse y explicar el motivo de su estancia;</li>
+                    <li>detallar al menos tres problemas concretos que tuvieron (limpieza, ruido, instalaciones);</li>
+                    <li>expresar su decepción por el trato recibido en recepción;</li>
+                    <li>solicitar una compensación económica o solución adecuada.</li>
+                </ul>`,
+                promptPlain: "El mes pasado usted y su clase realizaron un intercambio escolar en Madrid y se alojaron en el albergue juvenil 'El Sol'. Sin embargo, las condiciones del alojamiento no correspondían a lo prometido en su página web. Escriba un correo electrónico al director del albergue en el que deberá: presentarse y explicar el motivo de su estancia; detallar al menos tres problemas concretos (limpieza, ruido, instalaciones); expresar su decepción por el trato recibido en recepción; solicitar una compensación económica o solución adecuada.",
+                scaffolding: {
+                    structure: [
+                        "Saluto formale: Estimado/a Sr./Sra. Director/a:",
+                        "Paragrafo 1 (Motivo): Me dirijo a usted con el fin de expresar mi malestar por...",
+                        "Paragrafo 2-3 (Sviluppo dei fatti): En primer lugar... Además... Por si fuera poco...",
+                        "Paragrafo 4 (Richiesta e chiusura): Por todo lo expuesto, solicito... Atentamente,"
+                    ],
+                    vocab: ["el incumplimiento", "decepcionante", "las instalaciones", "exigir un reembolso", "dejar mucho que desear", "el alojamiento"],
+                    connectors: ["Sin embargo", "A pesar de que (+ ind./subj.)", "Por consiguiente", "En cuanto a", "Asimismo"]
+                }
+            },
+            rubric: {
+                adequacy: 2.5,
+                cohesion: 2.5,
+                grammar: 2.5,
+                lexical: 2.5,
+                notes: ""
+            },
+            teacherPin: "1234",
+            submissions: [],
+            timerSeconds: 40 * 60,
+            timerRunning: false,
+            timerInterval: null,
+            isSubmitted: false
+        };
+
+        async function initFirebase() {
+            const statusDot = document.getElementById('db-status-dot');
+            const statusText = document.getElementById('db-status-text');
+
+            if (!firebaseConfig) {
+                statusDot.className = "w-2 h-2 rounded-full bg-slate-400";
+                statusText.textContent = "Modalità Locale";
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // RULE 3: Auth Before Queries
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        currentUser = user;
+                        statusDot.className = "w-2 h-2 rounded-full bg-emerald-500";
+                        statusText.textContent = "Cloud Sincronizzato";
+                        setupFirestoreListeners();
+                    }
+                });
+            } catch (error) {
+                console.error("Errore inizializzazione Firebase:", error);
+                statusDot.className = "w-2 h-2 rounded-full bg-rose-500";
+                statusText.textContent = "Errore Cloud";
+            }
+        }
+
+        function setupFirestoreListeners() {
+            if (!db || !currentUser) return;
+
+            // RULE 1: Strict Paths -> /artifacts/{appId}/public/data/{collectionName}
+            // Ascolta configurazione griglia e PIN docente
+            const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'classConfig');
+            onSnapshot(settingsDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    if (data.rubric) {
+                        window.appState.rubric = data.rubric;
+                        document.getElementById('weight-adequacy').value = data.rubric.adequacy ?? 2.5;
+                        document.getElementById('weight-cohesion').value = data.rubric.cohesion ?? 2.5;
+                        document.getElementById('weight-grammar').value = data.rubric.grammar ?? 2.5;
+                        document.getElementById('weight-lexical').value = data.rubric.lexical ?? 2.5;
+                        document.getElementById('rubric-notes').value = data.rubric.notes ?? "";
+                        window.updateRubricSum();
+                    }
+                    if (data.teacherPin) {
+                        window.appState.teacherPin = data.teacherPin;
+                    }
+                }
+            }, (error) => {
+                console.error("Errore lettura impostazioni:", error);
+            });
+
+            // Ascolta tutti gli elaborati della classe
+            // RULE 2: No Complex Queries (fetch simple collection, sort in memory)
+            const submissionsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'submissions');
+            onSnapshot(submissionsColRef, (snapshot) => {
+                const list = [];
+                snapshot.forEach((docItem) => {
+                    list.push({ id: docItem.id, ...docItem.data() });
+                });
+                // Ordinamento decrescente per timestamp in memoria
+                list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                window.appState.submissions = list;
+                window.renderTeacherTable();
+            }, (error) => {
+                console.error("Errore lettura elaborati:", error);
+            });
+        }
+
+        window.saveSettingsToCloud = async function() {
+            if (!db || !currentUser) {
+                showToast("Impostazioni salvate localmente (Cloud non disponibile).", "info");
+                return;
+            }
+            try {
+                const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'classConfig');
+                await setDoc(settingsDocRef, {
+                    rubric: window.appState.rubric,
+                    teacherPin: window.appState.teacherPin,
+                    updatedAt: Date.now()
+                }, { merge: true });
+                showToast("Configurazione salvata e sincronizzata con la classe!", "success");
+            } catch (e) {
+                console.error("Errore salvataggio impostazioni:", e);
+                showToast("Errore durante il salvataggio su cloud.", "error");
+            }
+        };
+
+        window.saveSubmissionToCloud = async function(submissionData) {
+            if (!db || !currentUser) {
+                // Fallback locale in memoria
+                window.appState.submissions.unshift({ id: 'local-' + Date.now(), ...submissionData });
+                window.renderTeacherTable();
+                return;
+            }
+            try {
+                const submissionsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'submissions');
+                await addDoc(submissionsColRef, {
+                    ...submissionData,
+                    authorUid: currentUser.uid,
+                    createdAt: Date.now()
+                });
+            } catch (e) {
+                console.error("Errore salvataggio elaborato:", e);
+                showToast("Elaborato valutato, ma si è verificato un problema nel salvataggio cloud.", "error");
+            }
+        };
+
+        // -------------------------------------------------------------------------
+        // 2. INTEGRAZIONE GEMINI API (Con Exponential Backoff & JSON Schema)
+        // -------------------------------------------------------------------------
+        async function callGeminiAPI(payload, maxRetries = 3) {
+            const apiKey = ""; // Fornito automaticamente dall'ambiente a runtime
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) {
+                        throw new Error("Risposta vuota dal modello AI.");
+                    }
+                    return text;
+                } catch (err) {
+                    if (attempt === maxRetries) {
+                        throw err;
+                    }
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // A) Generazione Nuova Consegna DELE B2
+        window.generateNewTaskWithAI = async function() {
+            const typeFilter = document.getElementById('gen-type').value;
+            const domainFilter = document.getElementById('gen-domain').value;
+            const diffFilter = document.getElementById('gen-difficulty').value;
+
+            closeModal('modal-new-task');
+            document.getElementById('task-content-body').classList.add('hidden');
+            document.getElementById('task-loading-overlay').classList.remove('hidden');
+
+            const systemPrompt = `Sei un esaminatore ufficiale DELE B2 dell'Instituto Cervantes e docente di spagnolo per il 4° anno del liceo linguistico italiano (studenti 17-18 anni).
+Genera una nuova traccia di produzione scritta in spagnolo rigorosamente calibrata sul livello richiesto (${diffFilter}), con estensione indicativa 180-250 parole.
+La consegna (title, recipient, purpose, promptIntro, bulletPoints) deve essere scritta in spagnolo autentico e naturale.
+I metadati (type, register, domain) e i suggerimenti di supporto (scaffolding.structure) devono essere in italiano chiaro e didattico, mentre vocab e connectors in spagnolo B1-B2.`;
+
+            const userQuery = `Genera una consegna DELE B2 con questi parametri:
+- Tipologia: ${typeFilter}
+- Ambito: ${domainFilter}
+- Difficoltà: ${diffFilter}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            title: { type: "STRING", description: "Titolo breve della traccia in spagnolo" },
+                            type: { type: "STRING", description: "Tipologia testuale in italiano (es. Articolo di opinione)" },
+                            register: { type: "STRING", description: "Registro linguistico in italiano (es. Formale, Semiformale, Informale)" },
+                            domain: { type: "STRING", description: "Ambito tematico in italiano" },
+                            difficulty: { type: "STRING", description: "Livello difficoltà (es. B2 Standard)" },
+                            recipient: { type: "STRING", description: "Destinatario del testo in italiano" },
+                            purpose: { type: "STRING", description: "Scopo comunicativo in italiano" },
+                            promptIntro: { type: "STRING", description: "Contesto situazionale in spagnolo (2-3 frasi)" },
+                            promptInstruction: { type: "STRING", description: "Frase di consegna in spagnolo prima dei punti (es. Escriba un artículo en el que deberá:)" },
+                            bulletPoints: {
+                                type: "ARRAY",
+                                items: { type: "STRING" },
+                                description: "4 punti obbligatori da sviluppare nel testo in spagnolo"
+                            },
+                            scaffolding: {
+                                type: "OBJECT",
+                                properties: {
+                                    structure: {
+                                        type: "ARRAY",
+                                        items: { type: "STRING" },
+                                        description: "4 passaggi strutturali del testo con formule di apertura in spagnolo"
+                                    },
+                                    vocab: {
+                                        type: "ARRAY",
+                                        items: { type: "STRING" },
+                                        description: "6-8 parole o collocazioni utili in spagnolo B2"
+                                    },
+                                    connectors: {
+                                        type: "ARRAY",
+                                        items: { type: "STRING" },
+                                        description: "5 connettori discorsivi in spagnolo adatti al registro"
+                                    }
+                                },
+                                required: ["structure", "vocab", "connectors"]
+                            }
+                        },
+                        required: ["title", "type", "register", "domain", "difficulty", "recipient", "purpose", "promptIntro", "promptInstruction", "bulletPoints", "scaffolding"]
+                    }
+                }
+            };
+
+            try {
+                const jsonStr = await callGeminiAPI(payload);
+                const taskData = JSON.parse(jsonStr);
+
+                const promptHtml = `<p>${escapeHtml(taskData.promptIntro)}</p>
+                <p class="font-medium text-slate-800 mt-2">${escapeHtml(taskData.promptInstruction)}</p>
+                <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                    ${taskData.bulletPoints.map(bp => `<li>${escapeHtml(bp)}</li>`).join('')}
+                </ul>`;
+
+                window.appState.currentTask = {
+                    title: taskData.title,
+                    type: taskData.type,
+                    register: taskData.register,
+                    domain: taskData.domain,
+                    difficulty: taskData.difficulty,
+                    wordRange: "180 - 250 parole",
+                    recipient: taskData.recipient,
+                    purpose: taskData.purpose,
+                    promptHtml: promptHtml,
+                    promptPlain: `${taskData.promptIntro} ${taskData.promptInstruction} ${taskData.bulletPoints.join('; ')}`,
+                    scaffolding: taskData.scaffolding
+                };
+
+                renderCurrentTask();
+                resetTimer();
+                document.getElementById('student-editor').value = "";
+                updateWordCount();
+                showToast("Nuova consegna DELE B2 pronta!", "success");
+            } catch (error) {
+                console.error("Errore generazione consegna:", error);
+                showToast("Impossibile generare la traccia al momento. Riprova tra poco.", "error");
+            } finally {
+                document.getElementById('task-loading-overlay').classList.add('hidden');
+                document.getElementById('task-content-body').classList.remove('hidden');
+            }
+        };
+
+        // B) Valutazione Elaborato Studente secondo Griglia Docente
+        async function evaluateEssayWithAI(studentName, essayText, wordCount) {
+            const task = window.appState.currentTask;
+            const rubric = window.appState.rubric;
+
+            const systemPrompt = `Sei un esaminatore DELE B2 esperto e un docente di spagnolo empatico, preciso e incoraggiante per studenti italiani di 17-18 anni (4° anno liceo linguistico).
+Valuta l'elaborato dello studente in base alla traccia e ai pesi esatti della griglia del docente:
+1. Adeguatezza al compito (peso massimo: ${rubric.adequacy} punti)
+2. Coesione e coerenza (peso massimo: ${rubric.cohesion} punti)
+3. Correttezza linguistica (peso massimo: ${rubric.grammar} punti)
+4. Ricchezza lessicale e registro (peso massimo: ${rubric.lexical} punti)
+Note aggiuntive del docente: ${rubric.notes || "Nessuna nota extra."}
+
+REGOLE FONDAMENTALI PER IL FEEDBACK:
+- Tutto il feedback, le spiegazioni degli errori e i consigli devono essere in ITALIANO CHIARO, sobrio e comprensibile a ragazzi di 17-18 anni.
+- Gli esempi correttivi e le frasi modello devono essere in SPAGNOLO di livello B1-B2 (frasi brevi e chiare).
+- Suddividi gli errori rilevati in 3 categorie precise:
+  1. "lexical": imprecisioni lessicali, collocazioni errate, calchi o falsi amici dall'italiano (es. "guardar" per "guardare", "subito", "embarazada", ecc.).
+  2. "syntactic": struttura della frase, ordine delle parole, uso scorretto di connettori, concordanza dei tempi verbali.
+  3. "grammatical": morfologia, concordanze genere/numero, ortografia/accenti, ser/estar, por/para, indicativo vs subjuntivo.
+- Calcola i punteggi parziali con precisione decimale (es. 1.8 su 2.5) e assicurati che totalScore sia esattamente la somma dei 4 criteri (su 10).
+- Se il testo è molto breve rispetto alle 180-250 parole richieste (attuali: ${wordCount} parole), penalizza coerentemente il criterio "Adeguatezza al compito".`;
+
+            const userQuery = `TRACCIA ASSEGNATA:
+Tipologia: ${task.type} | Registro: ${task.register} | Destinatario: ${task.recipient}
+Consegna: ${task.promptPlain}
+
+ELABORATO DELLO STUDENTE (${studentName} - ${wordCount} parole):
+"""
+${essayText}
+"""`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            totalScore: { type: "NUMBER", description: "Punteggio totale su 10 (somma dei 4 criteri, arrotondato a 1 decimale)" },
+                            shortSummary: { type: "STRING", description: "Giudizio sintetico in 1 frase (max 15 parole) per la tabella del docente" },
+                            criteriaScores: {
+                                type: "OBJECT",
+                                properties: {
+                                    adequacy: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            score: { type: "NUMBER" },
+                                            max: { type: "NUMBER" },
+                                            comment: { type: "STRING", description: "Breve motivazione in italiano" }
+                                        },
+                                        required: ["score", "max", "comment"]
+                                    },
+                                    cohesion: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            score: { type: "NUMBER" },
+                                            max: { type: "NUMBER" },
+                                            comment: { type: "STRING" }
+                                        },
+                                        required: ["score", "max", "comment"]
+                                    },
+                                    grammar: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            score: { type: "NUMBER" },
+                                            max: { type: "NUMBER" },
+                                            comment: { type: "STRING" }
+                                        },
+                                        required: ["score", "max", "comment"]
+                                    },
+                                    lexical: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            score: { type: "NUMBER" },
+                                            max: { type: "NUMBER" },
+                                            comment: { type: "STRING" }
+                                        },
+                                        required: ["score", "max", "comment"]
+                                    }
+                                },
+                                required: ["adequacy", "cohesion", "grammar", "lexical"]
+                            },
+                            errors: {
+                                type: "OBJECT",
+                                properties: {
+                                    lexical: {
+                                        type: "ARRAY",
+                                        items: {
+                                            type: "OBJECT",
+                                            properties: {
+                                                original: { type: "STRING", description: "Frammento originale errato dal testo dello studente" },
+                                                correction: { type: "STRING", description: "Forma corretta in spagnolo B2" },
+                                                explanation: { type: "STRING", description: "Spiegazione chiara in italiano con eventuale breve esempio in spagnolo" }
+                                            },
+                                            required: ["original", "correction", "explanation"]
+                                        }
+                                    },
+                                    syntactic: {
+                                        type: "ARRAY",
+                                        items: {
+                                            type: "OBJECT",
+                                            properties: {
+                                                original: { type: "STRING" },
+                                                correction: { type: "STRING" },
+                                                explanation: { type: "STRING" }
+                                            },
+                                            required: ["original", "correction", "explanation"]
+                                        }
+                                    },
+                                    grammatical: {
+                                        type: "ARRAY",
+                                        items: {
+                                            type: "OBJECT",
+                                            properties: {
+                                                original: { type: "STRING" },
+                                                correction: { type: "STRING" },
+                                                explanation: { type: "STRING" }
+                                            },
+                                            required: ["original", "correction", "explanation"]
+                                        }
+                                    }
+                                },
+                                required: ["lexical", "syntactic", "grammatical"]
+                            },
+                            constructiveFeedback: {
+                                type: "OBJECT",
+                                properties: {
+                                    strengths: {
+                                        type: "ARRAY",
+                                        items: { type: "STRING" },
+                                        description: "2-3 punti di forza specifici dell'elaborato in italiano"
+                                    },
+                                    improvements: {
+                                        type: "ARRAY",
+                                        items: { type: "STRING" },
+                                        description: "2-3 priorità concrete di miglioramento in italiano"
+                                    },
+                                    targetedExercise: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            title: { type: "STRING", description: "Titolo dell'esercizio mirato" },
+                                            instructions: { type: "STRING", description: "Consegna breve in italiano per ripassare il punto debole principale" },
+                                            practiceItems: {
+                                                type: "ARRAY",
+                                                items: { type: "STRING" },
+                                                description: "3-4 frasi in spagnolo da completare o trasformare (livello B1-B2)"
+                                            }
+                                        },
+                                        required: ["title", "instructions", "practiceItems"]
+                                    }
+                                },
+                                required: ["strengths", "improvements", "targetedExercise"]
+                            }
+                        },
+                        required: ["totalScore", "shortSummary", "criteriaScores", "errors", "constructiveFeedback"]
+                    }
+                }
+            };
+
+            const jsonStr = await callGeminiAPI(payload);
+            return JSON.parse(jsonStr);
+        }
+
+        // C) Analisi Aggregata della Classe per il Docente
+        window.generateClassAggregatedAnalysis = async function() {
+            const subs = window.appState.submissions;
+            if (!subs || subs.length === 0) {
+                showToast("Non ci sono ancora elaborati consegnati da analizzare.", "info");
+                return;
+            }
+
+            document.getElementById('class-analysis-empty').classList.add('hidden');
+            document.getElementById('class-analysis-result').classList.add('hidden');
+            document.getElementById('class-analysis-loading').classList.remove('hidden');
+
+            // Prepariamo un riassunto strutturato degli elaborati per l'analisi AI
+            const digest = subs.slice(0, 30).map(s => ({
+                studente: s.studentName,
+                tipologia: s.taskType,
+                voto: s.evaluation?.totalScore,
+                erroriLessicali: (s.evaluation?.errors?.lexical || []).map(e => `${e.original} -> ${e.correction} (${e.explanation})`),
+                erroriSintattici: (s.evaluation?.errors?.syntactic || []).map(e => `${e.original} -> ${e.correction} (${e.explanation})`),
+                erroriGrammaticali: (s.evaluation?.errors?.grammatical || []).map(e => `${e.original} -> ${e.correction} (${e.explanation})`),
+                criticita: s.evaluation?.constructiveFeedback?.improvements || []
+            }));
+
+            const systemPrompt = `Sei un formatore di didattica dello spagnolo LS e consulente per docenti di liceo linguistico italiano (4° anno, livello B1-B2).
+Analizza i dati aggregati delle prove scritte della classe e produci un report didattico operativo in italiano chiaro per orientare la programmazione delle prossime lezioni.`;
+
+            const userQuery = `Analizza questi ${digest.length} elaborati della classe:\n${JSON.stringify(digest)}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            classOverview: { type: "STRING", description: "Sintesi generale dell'andamento della classe (media, punti forti condivisi, criticità)" },
+                            recurringErrorsByCategory: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        category: { type: "STRING", description: "Area (Lessicale, Sintattica, Grammaticale o Pragmatica)" },
+                                        pattern: { type: "STRING", description: "Descrizione del fenomeno ricorrente nella classe" },
+                                        examples: { type: "STRING", description: "Esempi tipici riscontrati in spagnolo" }
+                                    },
+                                    required: ["category", "pattern", "examples"]
+                                }
+                            },
+                            issuesByTextType: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        textType: { type: "STRING" },
+                                        observation: { type: "STRING" }
+                                    },
+                                    required: ["textType", "observation"]
+                                }
+                            },
+                            didacticProposals: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        title: { type: "STRING", description: "Titolo dell'attività di recupero o approfondimento" },
+                                        targetFocus: { type: "STRING", description: "Obiettivo linguistico/comunicativo B2" },
+                                        activityDescription: { type: "STRING", description: "Descrizione pratica dell'attività da svolgere in classe (es. laboratorio, peer-review, task comunicativo)" }
+                                    },
+                                    required: ["title", "targetFocus", "activityDescription"]
+                                }
+                            }
+                        },
+                        required: ["classOverview", "recurringErrorsByCategory", "issuesByTextType", "didacticProposals"]
+                    }
+                }
+            };
+
+            try {
+                const jsonStr = await callGeminiAPI(payload);
+                const report = JSON.parse(jsonStr);
+                renderClassAggregatedReport(report, subs);
+            } catch (error) {
+                console.error("Errore analisi classe:", error);
+                showToast("Errore nella generazione dell'analisi aggregata. Riprova.", "error");
+                document.getElementById('class-analysis-empty').classList.remove('hidden');
+            } finally {
+                document.getElementById('class-analysis-loading').classList.add('hidden');
+            }
+        };
+
+        // -------------------------------------------------------------------------
+        // 3. GESTIONE FLUSSO CONSEGNA STUDENTE & TIMER
+        // -------------------------------------------------------------------------
+        window.confirmAndSubmitEssay = function(isAutoTimeout = false) {
+            const firstName = document.getElementById('student-firstname').value.trim();
+            const lastName = document.getElementById('student-lastname').value.trim();
+            const essayText = document.getElementById('student-editor').value.trim();
+            const wordCount = countWords(essayText);
+
+            if (!isAutoTimeout) {
+                if (!firstName || !lastName) {
+                    showToast("Inserisci Nome e Cognome prima di consegnare l'elaborato.", "error");
+                    document.getElementById('student-firstname').focus();
+                    return;
+                }
+                if (wordCount < 20) {
+                    showToast("Il testo è troppo breve per essere valutato (scrivi almeno 20 parole).", "error");
+                    document.getElementById('student-editor').focus();
+                    return;
+                }
+
+                const msgEl = document.getElementById('confirm-submit-msg');
+                if (wordCount < 180) {
+                    msgEl.innerHTML = `Hai scritto <strong>${wordCount} parole</strong> (l'obiettivo DELE B2 è 180-250 parole). Vuoi consegnare comunque l'elaborato adesso?`;
+                } else if (wordCount > 250) {
+                    msgEl.innerHTML = `Hai scritto <strong>${wordCount} parole</strong>, superando leggermente il limite consigliato di 250 parole. Vuoi procedere con la consegna?`;
+                } else {
+                    msgEl.innerHTML = `Ottimo! Hai scritto <strong>${wordCount} parole</strong> (perfettamente nel range 180-250). Confermi l'invio definitivo per la valutazione?`;
+                }
+                document.getElementById('modal-confirm-submit').classList.remove('hidden');
+            } else {
+                // Scaduto il tempo: invio automatico
+                executeEssaySubmission(true);
+            }
+        };
+
+        window.executeEssaySubmission = async function(isAutoTimeout = false) {
+            closeModal('modal-confirm-submit');
+            stopTimer();
+
+            let firstName = document.getElementById('student-firstname').value.trim();
+            let lastName = document.getElementById('student-lastname').value.trim();
+            if (!firstName && !lastName) {
+                firstName = "Studente";
+                lastName = "Anonimo";
+            }
+            const fullName = `${firstName} ${lastName}`.trim();
+            const essayText = document.getElementById('student-editor').value.trim();
+            const wordCount = countWords(essayText);
+
+            if (wordCount < 5) {
+                showToast("Tempo scaduto, ma l'editor era vuoto. Nessun elaborato inviato.", "info");
+                return;
+            }
+
+            // Nascondi workspace e mostra stato caricamento AI
+            document.getElementById('student-workspace').classList.add('hidden');
+            document.getElementById('evaluation-loading').classList.remove('hidden');
+
+            try {
+                const evaluation = await evaluateEssayWithAI(fullName, essayText, wordCount);
+
+                const submissionRecord = {
+                    studentName: fullName,
+                    taskTitle: window.appState.currentTask.title,
+                    taskType: window.appState.currentTask.type,
+                    taskRegister: window.appState.currentTask.register,
+                    taskPrompt: window.appState.currentTask.promptPlain,
+                    essayText: essayText,
+                    wordCount: wordCount,
+                    evaluation: evaluation,
+                    dateFormatted: new Date().toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                };
+
+                await window.saveSubmissionToCloud(submissionRecord);
+
+                // Popola vista risultati studente
+                document.getElementById('result-meta-subtitle').textContent = `${fullName} • ${submissionRecord.taskType} • ${wordCount} parole`;
+                document.getElementById('student-report-container').innerHTML = buildEvaluationReportHTML(submissionRecord, 'student');
+
+                document.getElementById('evaluation-loading').classList.add('hidden');
+                document.getElementById('student-results-view').classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                if (isAutoTimeout) {
+                    showToast("Tempo scaduto! Elaborato inviato e valutato automaticamente.", "info");
+                } else {
+                    showToast("Elaborato valutato con successo!", "success");
+                }
+            } catch (error) {
+                console.error("Errore durante la valutazione:", error);
+                document.getElementById('evaluation-loading').classList.add('hidden');
+                document.getElementById('student-workspace').classList.remove('hidden');
+                showToast("Si è verificato un errore durante l'analisi AI. Riprova a cliccare su Consegna.", "error");
+            }
+        };
+
+        // Avvia Firebase all'apertura
+        window.addEventListener('DOMContentLoaded', () => {
+            initFirebase();
+            renderCurrentTask();
+            updateTimerDisplay();
+        });
+    </script>
+
+    <!-- SCRIPT UI, TIMER, RENDERING REPORT E INTERAZIONI -->
+    <script>
+        // -------------------------------------------------------------------------
+        // UTILITÀ DI BASE & SICUREZZA HTML
+        // -------------------------------------------------------------------------
+        function escapeHtml(str) {
+            if (typeof str !== 'string') return '';
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let colors = "bg-slate-800 text-white border-slate-700";
+            let icon = "ph-info";
+            if (type === 'success') {
+                colors = "bg-teal-900 text-white border-teal-700";
+                icon = "ph-check-circle";
+            } else if (type === 'error') {
+                colors = "bg-rose-900 text-white border-rose-700";
+                icon = "ph-warning-circle";
+            }
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium fade-in ${colors}`;
+            toast.innerHTML = `<i class="ph-bold ${icon} text-lg shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 4000);
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // -------------------------------------------------------------------------
+        // NAVIGAZIONE TRA VISTE (STUDENTE / DOCENTE)
+        // -------------------------------------------------------------------------
+        function switchView(viewName) {
+            const studentView = document.getElementById('view-student');
+            const teacherView = document.getElementById('view-teacher');
+            const btnStudent = document.getElementById('btn-view-student');
+            const btnTeacher = document.getElementById('btn-view-teacher');
+
+            if (viewName === 'student') {
+                studentView.classList.remove('hidden');
+                teacherView.classList.add('hidden');
+                btnStudent.className = "px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-teal-800 shadow-sm flex items-center gap-1.5";
+                btnTeacher.className = "px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5";
+            } else {
+                studentView.classList.add('hidden');
+                teacherView.classList.remove('hidden');
+                btnTeacher.className = "px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-teal-800 shadow-sm flex items-center gap-1.5";
+                btnStudent.className = "px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5";
+                renderTeacherTable();
+            }
+        }
+
+        function requestTeacherView() {
+            document.getElementById('teacher-pin-input').value = '';
+            document.getElementById('pin-error-msg').classList.add('hidden');
+            document.getElementById('modal-teacher-pin').classList.remove('hidden');
+            setTimeout(() => document.getElementById('teacher-pin-input').focus(), 100);
+        }
+
+        function verifyTeacherPin() {
+            const entered = document.getElementById('teacher-pin-input').value.trim();
+            if (entered === window.appState.teacherPin) {
+                closeModal('modal-teacher-pin');
+                switchView('teacher');
+            } else {
+                document.getElementById('pin-error-msg').classList.remove('hidden');
+            }
+        }
+
+        function openPinSettingsModal() {
+            document.getElementById('new-pin-input').value = window.appState.teacherPin;
+            document.getElementById('modal-change-pin').classList.remove('hidden');
+        }
+
+        function saveNewTeacherPin() {
+            const newPin = document.getElementById('new-pin-input').value.trim();
+            if (newPin.length < 4) {
+                showToast("Il PIN deve contenere almeno 4 caratteri.", "error");
+                return;
+            }
+            window.appState.teacherPin = newPin;
+            closeModal('modal-change-pin');
+            if (typeof window.saveSettingsToCloud === 'function') {
+                window.saveSettingsToCloud();
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // RENDERING CONSEGNA E DIFFERENZIAZIONE (STUDENTE)
+        // -------------------------------------------------------------------------
+        function renderCurrentTask() {
+            const t = window.appState.currentTask;
+            document.getElementById('task-difficulty-badge').textContent = t.difficulty;
+            document.getElementById('task-type').textContent = t.type;
+            document.getElementById('task-register').textContent = t.register;
+            document.getElementById('task-domain').textContent = t.domain;
+            document.getElementById('task-wordrange').textContent = t.wordRange;
+            document.getElementById('task-recipient').textContent = t.recipient;
+            document.getElementById('task-purpose').textContent = t.purpose;
+            document.getElementById('task-title').textContent = t.title;
+            document.getElementById('task-prompt').innerHTML = t.promptHtml;
+
+            // Scaffolding
+            const structEl = document.getElementById('scaffold-structure');
+            structEl.innerHTML = (t.scaffolding?.structure || []).map(item => `<li>${escapeHtml(item)}</li>`).join('');
+
+            const vocabEl = document.getElementById('scaffold-vocab');
+            vocabEl.innerHTML = (t.scaffolding?.vocab || []).map(w => 
+                `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-medium border border-slate-200">${escapeHtml(w)}</span>`
+            ).join('');
+
+            const connEl = document.getElementById('scaffold-connectors');
+            connEl.innerHTML = (t.scaffolding?.connectors || []).map(c => 
+                `<span class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-900 font-medium border border-teal-200">${escapeHtml(c)}</span>`
+            ).join('');
+        }
+
+        function toggleScaffolding() {
+            const panel = document.getElementById('scaffolding-panel');
+            const chevron = document.getElementById('scaffolding-chevron');
+            panel.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180');
+        }
+
+        function openNewTaskModal() {
+            document.getElementById('modal-new-task').classList.remove('hidden');
+        }
+
+        function startNewPracticeAfterResult() {
+            document.getElementById('student-results-view').classList.add('hidden');
+            document.getElementById('student-workspace').classList.remove('hidden');
+            document.getElementById('student-editor').value = '';
+            updateWordCount();
+            resetTimer();
+            openNewTaskModal();
+        }
+
+        // -------------------------------------------------------------------------
+        // EDITOR: CARATTERI SPECIALI, CONTEGGIO PAROLE E TIMER 40 MINUTI
+        // -------------------------------------------------------------------------
+        function insertChar(char) {
+            const textarea = document.getElementById('student-editor');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const text = textarea.value;
+            textarea.value = text.substring(0, start) + char + text.substring(end);
+            textarea.selectionStart = textarea.selectionEnd = start + char.length;
+            textarea.focus();
+            updateWordCount();
+        }
+
+        function countWords(text) {
+            const cleaned = text.trim();
+            if (!cleaned) return 0;
+            return cleaned.split(/\s+/).length;
+        }
+
+        function updateWordCount() {
+            const text = document.getElementById('student-editor').value;
+            const count = countWords(text);
+            const label = document.getElementById('word-count-label');
+            const bar = document.getElementById('word-progress-bar');
+            const hint = document.getElementById('word-status-hint');
+
+            label.textContent = `${count} / 180-250`;
+
+            // Calcolo percentuale barra rispetto a 250 parole max
+            const pct = Math.min(100, Math.round((count / 250) * 100));
+            bar.style.width = `${pct}%`;
+
+            if (count === 0) {
+                bar.className = "h-full bg-slate-400 transition-all duration-300";
+                label.className = "font-mono font-bold text-slate-600";
+                hint.textContent = "Obiettivo DELE B2: tra 180 e 250 parole.";
+                hint.className = "text-[11px] text-slate-500";
+            } else if (count < 180) {
+                bar.className = "h-full bg-amber-500 transition-all duration-300";
+                label.className = "font-mono font-bold text-amber-700";
+                hint.textContent = `Mancano ancora ${180 - count} parole per raggiungere il minimo richiesto.`;
+                hint.className = "text-[11px] text-amber-700 font-medium";
+            } else if (count <= 250) {
+                bar.className = "h-full bg-emerald-600 transition-all duration-300";
+                label.className = "font-mono font-bold text-emerald-700";
+                hint.textContent = "Lunghezza ottimale per il livello DELE B2!";
+                hint.className = "text-[11px] text-emerald-700 font-medium";
+            } else {
+                bar.className = "h-full bg-rose-500 transition-all duration-300";
+                label.className = "font-mono font-bold text-rose-700";
+                hint.textContent = `Hai superato il limite consigliato di ${count - 250} parole. Sintetizza se possibile.`;
+                hint.className = "text-[11px] text-rose-700 font-medium";
+            }
+        }
+
+        // Listener input editor: aggiorna parole e avvia automaticamente il timer alla prima digitazione
+        document.getElementById('student-editor').addEventListener('input', () => {
+            updateWordCount();
+            if (!window.appState.timerRunning && window.appState.timerSeconds === 40 * 60) {
+                startTimer();
+            }
+        });
+
+        function updateTimerDisplay() {
+            const total = window.appState.timerSeconds;
+            const mins = Math.floor(total / 60);
+            const secs = total % 60;
+            const display = document.getElementById('timer-display');
+            const badge = document.getElementById('timer-badge');
+
+            display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            if (total <= 300) { // Ultimi 5 minuti
+                badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-300 font-mono text-sm font-bold text-rose-700 animate-pulse";
+            } else {
+                badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-300 font-mono text-sm font-bold text-slate-800 shadow-2xs";
+            }
+        }
+
+        function startTimer() {
+            if (window.appState.timerRunning) return;
+            window.appState.timerRunning = true;
+            document.getElementById('timer-icon').className = "ph-bold ph-pause";
+            document.getElementById('timer-btn-text').textContent = "Pausa";
+
+            window.appState.timerInterval = setInterval(() => {
+                if (window.appState.timerSeconds > 0) {
+                    window.appState.timerSeconds--;
+                    updateTimerDisplay();
+                } else {
+                    stopTimer();
+                    // Scaduto il tempo: invio automatico
+                    if (typeof window.confirmAndSubmitEssay === 'function') {
+                        window.confirmAndSubmitEssay(true);
+                    }
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            window.appState.timerRunning = false;
+            clearInterval(window.appState.timerInterval);
+            document.getElementById('timer-icon').className = "ph-bold ph-play";
+            document.getElementById('timer-btn-text').textContent = "Riprendi";
+        }
+
+        function toggleTimer() {
+            if (window.appState.timerRunning) {
+                stopTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        function resetTimer() {
+            stopTimer();
+            window.appState.timerSeconds = 40 * 60;
+            document.getElementById('timer-btn-text').textContent = "Avvia";
+            updateTimerDisplay();
+        }
+
+        // -------------------------------------------------------------------------
+        // COSTRUZIONE HTML DEL REPORT DI VALUTAZIONE (Condiviso Studente & Docente)
+        // -------------------------------------------------------------------------
+        function buildEvaluationReportHTML(record, contextPrefix = 'student') {
+            const ev = record.evaluation;
+            const c = ev.criteriaScores;
+            const err = ev.errors || { lexical: [], syntactic: [], grammatical: [] };
+            const fb = ev.constructiveFeedback;
+
+            const scoreColor = ev.totalScore >= 6 ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-amber-700 bg-amber-50 border-amber-200';
+
+            const renderErrorList = (list, emptyMsg) => {
+                if (!list || list.length === 0) {
+                    return `<div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80 text-xs text-emerald-800 flex items-center gap-2">
+                        <i class="ph-fill ph-check-circle text-base"></i>
+                        <span>${emptyMsg}</span>
+                    </div>`;
+                }
+                return `<div class="space-y-3">
+                    ${list.map(item => `
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 line-through font-medium">${escapeHtml(item.original)}</span>
+                                <i class="ph-bold ph-arrow-right text-slate-400"></i>
+                                <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-semibold">${escapeHtml(item.correction)}</span>
+                            </div>
+                            <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(item.explanation)}</p>
+                        </div>
+                    `).join('')}
+                </div>`;
+            };
+
+            return `
+            <div class="space-y-6">
+                <!-- 1. Punteggio Complessivo & Dettaglio Criteri -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- Box Voto /10 -->
+                    <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-6 flex flex-col items-center justify-center text-center shadow-xs">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Punteggio Complessivo</span>
+                        <div class="px-6 py-3 rounded-2xl border-2 ${scoreColor} mb-3">
+                            <span class="text-4xl font-extrabold font-mono">${Number(ev.totalScore).toFixed(1)}</span>
+                            <span class="text-lg font-bold opacity-75"> / 10</span>
+                        </div>
+                        <p class="text-xs font-medium text-slate-600 italic">"${escapeHtml(ev.shortSummary)}"</p>
+                    </div>
+
+                    <!-- Griglia 4 Criteri -->
+                    <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        ${[
+                            { label: 'Adeguatezza al compito', data: c.adequacy },
+                            { label: 'Coesione e coerenza', data: c.cohesion },
+                            { label: 'Correttezza linguistica', data: c.grammar },
+                            { label: 'Ricchezza lessicale e registro', data: c.lexical }
+                        ].map(crit => `
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between gap-2 mb-1">
+                                        <span class="text-xs font-bold text-slate-800">${crit.label}</span>
+                                        <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-teal-100 text-teal-900">
+                                            ${Number(crit.data.score).toFixed(1)} / ${Number(crit.data.max).toFixed(1)}
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(crit.data.comment)}</p>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- 2. Analisi degli Errori (3 Aree con Tab) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="ph-bold ph-magnifying-glass text-teal-800"></i> Analisi Dettagliata degli Errori
+                        </h3>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="switchErrorTab('${contextPrefix}', 'lexical')" id="tab-btn-${contextPrefix}-lexical" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-800 text-white transition-colors">
+                                Lessicale (${err.lexical.length})
+                            </button>
+                            <button type="button" onclick="switchErrorTab('${contextPrefix}', 'syntactic')" id="tab-btn-${contextPrefix}-syntactic" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors">
+                                Sintattica (${err.syntactic.length})
+                            </button>
+                            <button type="button" onclick="switchErrorTab('${contextPrefix}', 'grammatical')" id="tab-btn-${contextPrefix}-grammatical" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors">
+                                Grammaticale (${err.grammatical.length})
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-5">
+                        <div id="tab-panel-${contextPrefix}-lexical">
+                            ${renderErrorList(err.lexical, "Nessun errore lessicale rilevante. Ottima scelta del vocabolario!")}
+                        </div>
+                        <div id="tab-panel-${contextPrefix}-syntactic" class="hidden">
+                            ${renderErrorList(err.syntactic, "Nessun errore sintattico rilevato. Struttura delle frasi ben gestita!")}
+                        </div>
+                        <div id="tab-panel-${contextPrefix}-grammatical" class="hidden">
+                            ${renderErrorList(err.grammatical, "Nessun errore grammaticale o ortografico rilevato. Ottima padronanza!")}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Feedback Costruttivo & Esercizio Mirato -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- Punti di forza & Priorità -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+                        <div>
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2 flex items-center gap-1.5">
+                                <i class="ph-bold ph-thumbs-up"></i> Punti di forza
+                            </h4>
+                            <ul class="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
+                                ${(fb.strengths || []).map(s => `<li>${escapeHtml(s)}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div class="pt-3 border-t border-slate-100">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-800 mb-2 flex items-center gap-1.5">
+                                <i class="ph-bold ph-target"></i> Priorità di miglioramento
+                            </h4>
+                            <ul class="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
+                                ${(fb.improvements || []).map(imp => `<li>${escapeHtml(imp)}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Esercizio Mirato -->
+                    <div class="bg-amber-50/60 rounded-2xl border border-amber-200 p-5 shadow-xs space-y-3">
+                        <div class="flex items-center gap-2 text-amber-900">
+                            <i class="ph-bold ph-barbell text-lg"></i>
+                            <h4 class="text-sm font-bold">Esercizio Mirato: ${escapeHtml(fb.targetedExercise?.title || 'Consolidamento B2')}</h4>
+                        </div>
+                        <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(fb.targetedExercise?.instructions || '')}</p>
+                        <div class="bg-white rounded-xl p-3.5 border border-amber-200/80 space-y-2">
+                            ${(fb.targetedExercise?.practiceItems || []).map((exItem, idx) => `
+                                <p class="text-xs font-medium text-slate-800"><span class="font-bold text-teal-800">${idx + 1}.</span> ${escapeHtml(exItem)}</p>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Testo Originale Consegnato -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Testo originale consegnato (${record.wordCount} parole)</h4>
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 whitespace-pre-wrap leading-relaxed font-sans">${escapeHtml(record.essayText)}</div>
+                </div>
+            </div>`;
+        }
+
+        function switchErrorTab(prefix, activeTab) {
+            ['lexical', 'syntactic', 'grammatical'].forEach(tab => {
+                const btn = document.getElementById(`tab-btn-${prefix}-${tab}`);
+                const panel = document.getElementById(`tab-panel-${prefix}-${tab}`);
+                if (!btn || !panel) return;
+
+                if (tab === activeTab) {
+                    btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-800 text-white transition-colors";
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors";
+                    panel.classList.add('hidden');
+                }
+            });
+        }
+
+        // -------------------------------------------------------------------------
+        // LOGICA AREA DOCENTE (GRIGLIA, TABELLA, DETTAGLIO, REPORT CLASSE)
+        // -------------------------------------------------------------------------
+        function updateRubricSum() {
+            const a = parseFloat(document.getElementById('weight-adequacy').value) || 0;
+            const c = parseFloat(document.getElementById('weight-cohesion').value) || 0;
+            const g = parseFloat(document.getElementById('weight-grammar').value) || 0;
+            const l = parseFloat(document.getElementById('weight-lexical').value) || 0;
+            const sum = Math.round((a + c + g + l) * 10) / 10;
+
+            const badge = document.getElementById('rubric-sum-badge');
+            badge.textContent = `Totale: ${sum.toFixed(1)} / 10`;
+
+            if (sum === 10) {
+                badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
+            } else {
+                badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800";
+            }
+            return sum;
+        }
+
+        function saveRubricSettings() {
+            const sum = updateRubricSum();
+            if (sum !== 10) {
+                showToast(`La somma dei pesi deve essere esattamente 10.0 (attuale: ${sum.toFixed(1)}).`, "error");
+                return;
+            }
+            window.appState.rubric = {
+                adequacy: parseFloat(document.getElementById('weight-adequacy').value),
+                cohesion: parseFloat(document.getElementById('weight-cohesion').value),
+                grammar: parseFloat(document.getElementById('weight-grammar').value),
+                lexical: parseFloat(document.getElementById('weight-lexical').value),
+                notes: document.getElementById('rubric-notes').value.trim()
+            };
+            if (typeof window.saveSettingsToCloud === 'function') {
+                window.saveSettingsToCloud();
+            }
+        }
+
+        function renderTeacherTable() {
+            const tbody = document.getElementById('teacher-submissions-tbody');
+            const badge = document.getElementById('submissions-count-badge');
+            const filterVal = (document.getElementById('filter-student-input')?.value || '').toLowerCase().trim();
+
+            const allSubs = window.appState.submissions || [];
+            const filtered = allSubs.filter(s => 
+                (s.studentName || '').toLowerCase().includes(filterVal) ||
+                (s.taskType || '').toLowerCase().includes(filterVal) ||
+                (s.taskTitle || '').toLowerCase().includes(filterVal)
+            );
+
+            badge.textContent = allSubs.length;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr>
+                    <td colspan="6" class="py-8 text-center text-slate-500 text-sm">
+                        ${allSubs.length === 0 ? "Nessun elaborato consegnato finora dalla classe." : "Nessun risultato trovato per il filtro inserito."}
+                    </td>
+                </tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((sub) => {
+                const score = Number(sub.evaluation?.totalScore || 0).toFixed(1);
+                const scoreStyle = score >= 6 ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900';
+
+                return `<tr class="hover:bg-slate-50/90 transition-colors">
+                    <td class="py-3.5 px-5 font-semibold text-slate-900">${escapeHtml(sub.studentName)}</td>
+                    <td class="py-3.5 px-4">
+                        <span class="block text-xs font-bold text-teal-800">${escapeHtml(sub.taskType)}</span>
+                        <span class="block text-xs text-slate-500 truncate max-w-[200px]" title="${escapeHtml(sub.taskTitle)}">${escapeHtml(sub.taskTitle)}</span>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(sub.dateFormatted || '-')}</td>
+                    <td class="py-3.5 px-4 text-center">
+                        <span class="inline-block px-2.5 py-1 rounded-lg font-mono text-xs font-bold ${scoreStyle}">
+                            ${score} / 10
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs text-slate-600 max-w-xs">
+                        <p class="line-clamp-2">${escapeHtml(sub.evaluation?.shortSummary || '')}</p>
+                    </td>
+                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                        <button onclick="openSubmissionDetail('${sub.id}')" class="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold transition-colors inline-flex items-center gap-1">
+                            <i class="ph-bold ph-eye"></i> Vedi dettaglio
+                        </button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function openSubmissionDetail(subId) {
+            const sub = (window.appState.submissions || []).find(s => s.id === subId);
+            if (!sub) return;
+
+            document.getElementById('detail-modal-title').textContent = `Elaborato di ${sub.studentName}`;
+            document.getElementById('detail-modal-subtitle').textContent = `${sub.taskType} • "${sub.taskTitle}" • ${sub.dateFormatted || ''}`;
+            document.getElementById('detail-modal-body').innerHTML = buildEvaluationReportHTML(sub, 'teacher');
+            document.getElementById('modal-submission-detail').classList.remove('hidden');
+        }
+
+        function renderClassAggregatedReport(report, subs) {
+            const container = document.getElementById('class-analysis-result');
+            
+            // Calcolo media numerica rapida
+            const avg = subs.reduce((acc, s) => acc + (Number(s.evaluation?.totalScore) || 0), 0) / subs.length;
+
+            container.innerHTML = `
+                <!-- Sintesi Generale & KPI -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div class="md:col-span-3 flex items-center gap-3 border-b md:border-b-0 md:border-r border-slate-200 pb-3 md:pb-0 pr-3">
+                        <div class="w-12 h-12 rounded-xl bg-teal-800 text-white flex flex-col items-center justify-center shrink-0">
+                            <span class="text-base font-extrabold font-mono leading-none">${avg.toFixed(1)}</span>
+                            <span class="text-[10px] opacity-80">media</span>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold text-slate-800 block">${subs.length} elaborati</span>
+                            <span class="text-[11px] text-slate-500">analizzati nel report</span>
+                        </div>
+                    </div>
+                    <div class="md:col-span-9 text-xs text-slate-700 leading-relaxed">
+                        <strong class="text-slate-900 block mb-1">Quadro d'insieme della classe:</strong>
+                        ${escapeHtml(report.classOverview)}
+                    </div>
+                </div>
+
+                <!-- Errori ricorrenti per categoria e tipologia -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <div class="space-y-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                            <i class="ph-bold ph-warning text-amber-600"></i> Errori ricorrenti per area linguistica
+                        </h4>
+                        ${(report.recurringErrorsByCategory || []).map(item => `
+                            <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1">
+                                <span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-900">${escapeHtml(item.category)}</span>
+                                <p class="text-xs font-medium text-slate-800">${escapeHtml(item.pattern)}</p>
+                                <p class="text-xs text-slate-500 font-mono bg-slate-50 px-2 py-1 rounded">Es: ${escapeHtml(item.examples)}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="space-y-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                            <i class="ph-bold ph-file-dashed text-teal-700"></i> Criticità per tipologia testuale
+                        </h4>
+                        ${(report.issuesByTextType || []).map(item => `
+                            <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1">
+                                <span class="text-xs font-bold text-teal-900 block">${escapeHtml(item.textType)}</span>
+                                <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(item.observation)}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- Proposte Didattiche di Recupero/Approfondimento -->
+                <div class="bg-teal-50/70 rounded-xl border border-teal-200 p-5 space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-teal-900 flex items-center gap-1.5">
+                        <i class="ph-bold ph-compass text-base"></i> Proposte didattiche per la programmazione in classe
+                    </h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                        ${(report.didacticProposals || []).map(prop => `
+                            <div class="bg-white p-4 rounded-xl border border-teal-200/80 shadow-2xs space-y-1.5">
+                                <span class="text-[11px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 inline-block">${escapeHtml(prop.targetFocus)}</span>
+                                <h5 class="text-xs font-bold text-slate-900">${escapeHtml(prop.title)}</h5>
+                                <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(prop.activityDescription)}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            container.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
